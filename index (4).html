@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>日記ライティングログ</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:-apple-system,'Helvetica Neue',sans-serif;background:#F4F6FA;color:#1a1a2e;min-height:100vh;overscroll-behavior:none}
+.app{max-width:480px;margin:0 auto;padding-bottom:80px}
+
+/* Header */
+.header{background:#fff;border-bottom:1px solid #e8edf5;padding:16px 16px 12px;position:sticky;top:0;z-index:20}
+.header-top{display:flex;align-items:center;justify-content:space-between}
+.header h1{font-size:16px;font-weight:600;color:#185FA5}
+.header p{font-size:11px;color:#7a8aab;margin-top:2px}
+.name-chip{font-size:12px;background:#EBF4FF;color:#185FA5;padding:4px 12px;border-radius:20px;border:1px solid #B5D4F4;font-weight:500}
+.progress-bar{height:4px;background:#e8edf5;border-radius:2px;margin-top:10px;overflow:hidden}
+.progress-fill{height:100%;background:linear-gradient(90deg,#378ADD,#5BA8F5);border-radius:2px;transition:width 0.5s}
+
+/* Stats */
+.stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;padding:12px 16px;background:#fff;border-bottom:1px solid #e8edf5}
+.stat{text-align:center;background:#F4F8FF;border-radius:10px;padding:10px 6px}
+.stat-num{font-size:22px;font-weight:700;color:#185FA5}
+.stat-label{font-size:10px;color:#7a8aab;margin-top:1px}
+
+/* Tabs */
+.tabs{display:flex;border-bottom:1px solid #e8edf5;background:#fff;position:sticky;top:75px;z-index:19}
+.tab{flex:1;padding:11px;text-align:center;font-size:13px;cursor:pointer;color:#7a8aab;border-bottom:2px solid transparent;transition:all 0.2s;font-weight:500}
+.tab.active{color:#185FA5;border-bottom-color:#378ADD}
+
+/* Content */
+.content{padding:14px 16px}
+.section-title{font-size:11px;font-weight:600;color:#7a8aab;letter-spacing:0.06em;text-transform:uppercase;margin:4px 0 10px}
+
+/* Entry cards */
+.entry-card{background:#fff;border-radius:14px;border:1px solid #e8edf5;padding:14px;margin-bottom:10px;box-shadow:0 1px 4px rgba(55,138,221,0.05)}
+.entry-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.entry-date{font-size:14px;font-weight:600;color:#1a1a2e}
+.entry-date.today{color:#185FA5}
+.today-badge{font-size:10px;background:#EBF4FF;color:#185FA5;padding:2px 8px;border-radius:10px;margin-left:6px}
+.edit-btn{font-size:12px;color:#378ADD;background:none;border:none;cursor:pointer;padding:4px 8px;border-radius:8px}
+.edit-btn:active{background:#EBF4FF}
+
+.checks-row{display:flex;gap:8px;margin-bottom:10px}
+.check-item{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px}
+.check-circle{width:32px;height:32px;border-radius:50%;border:1.5px solid #d0dae8;background:#F4F6FA;display:flex;align-items:center;justify-content:center;font-size:13px;color:#ccc;transition:all 0.2s}
+.check-circle.checked{background:#378ADD;border-color:#378ADD;color:#fff}
+.check-name{font-size:9px;color:#7a8aab;text-align:center}
+
+.ideas-row{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.ideas-label{font-size:12px;color:#7a8aab;min-width:80px}
+.ideas-count{font-size:13px;font-weight:600;color:#185FA5}
+.ideas-bar{flex:1;height:6px;background:#e8edf5;border-radius:3px;overflow:hidden}
+.ideas-fill{height:100%;background:#B5D4F4;border-radius:3px;transition:width 0.4s}
+.ideas-fill.good{background:#378ADD}
+
+.memo-text{font-size:12px;color:#7a8aab;padding-top:8px;border-top:1px solid #f0f3f9;line-height:1.5}
+.memo-text b{color:#4a5568;font-weight:500}
+
+.add-btn{width:100%;padding:13px;background:#fff;border:1.5px dashed #B5D4F4;border-radius:14px;font-size:14px;color:#378ADD;cursor:pointer;text-align:center;font-weight:500;margin-top:4px;transition:background 0.15s}
+.add-btn:active{background:#EBF4FF}
+
+/* Correction cards */
+.correction-card{background:#fff;border-radius:14px;border:1px solid #e8edf5;padding:14px;margin-bottom:10px;box-shadow:0 1px 4px rgba(55,138,221,0.05)}
+.card-date{font-size:13px;font-weight:600;color:#1a1a2e;margin-bottom:10px}
+.orig-text{font-size:13px;line-height:1.7;color:#5a6a85;background:#F7F9FC;padding:10px 12px;border-radius:10px;border-left:3px solid #B5D4F4}
+.corrected-text{font-size:13px;line-height:1.7;color:#1a2a4a;background:#EBF4FF;padding:10px 12px;border-radius:10px;border-left:3px solid #378ADD;margin-top:8px}
+.challenge-tag{display:inline-block;font-size:11px;background:#F4F8FF;color:#185FA5;padding:4px 12px;border-radius:20px;margin-top:10px;border:1px solid #B5D4F4}
+
+/* Modal */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,0.4);z-index:100;display:none;align-items:flex-end;justify-content:center}
+.overlay.show{display:flex}
+.modal{background:#fff;border-radius:20px 20px 0 0;width:100%;max-width:480px;padding:20px 16px;padding-bottom:max(24px,env(safe-area-inset-bottom));max-height:90vh;overflow-y:auto}
+.modal-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.modal-title{font-size:16px;font-weight:600}
+.close-btn{background:none;border:none;font-size:22px;color:#aaa;cursor:pointer;line-height:1;padding:0 4px}
+.field-label{font-size:12px;font-weight:500;color:#7a8aab;margin:12px 0 5px}
+.field-label:first-of-type{margin-top:0}
+input[type=date],input[type=number],input[type=text],textarea{width:100%;padding:11px 12px;border:1.5px solid #e8edf5;border-radius:10px;font-size:14px;background:#F7F9FC;color:#1a1a2e;font-family:inherit;outline:none;transition:border 0.2s}
+input:focus,textarea:focus{border-color:#378ADD;background:#fff}
+textarea{resize:none;line-height:1.6}
+.check-tags{display:flex;gap:8px;margin-bottom:4px}
+.check-tag{flex:1;padding:9px 4px;border-radius:10px;font-size:12px;border:1.5px solid #e8edf5;cursor:pointer;background:#F7F9FC;color:#7a8aab;text-align:center;transition:all 0.15s;font-weight:500}
+.check-tag.active{background:#EBF4FF;border-color:#378ADD;color:#185FA5}
+.check-tag:active{transform:scale(0.97)}
+.save-btn{width:100%;margin-top:16px;padding:14px;background:#378ADD;color:#fff;border:none;border-radius:12px;font-size:15px;font-weight:600;cursor:pointer;transition:background 0.15s}
+.save-btn:active{background:#185FA5;transform:scale(0.99)}
+.save-btn:disabled{background:#B5D4F4;cursor:not-allowed}
+
+/* Name setup */
+.name-setup{padding:24px 16px;text-align:center}
+.name-setup h2{font-size:18px;font-weight:600;color:#185FA5;margin-bottom:8px}
+.name-setup p{font-size:13px;color:#7a8aab;margin-bottom:20px;line-height:1.6}
+.name-input{width:100%;padding:14px;border:1.5px solid #e8edf5;border-radius:12px;font-size:16px;background:#F7F9FC;color:#1a1a2e;text-align:center;margin-bottom:12px;outline:none}
+.name-input:focus{border-color:#378ADD;background:#fff}
+.name-submit{width:100%;padding:14px;background:#378ADD;color:#fff;border:none;border-radius:12px;font-size:15px;font-weight:600;cursor:pointer}
+
+/* Sending overlay */
+.sending{position:fixed;inset:0;background:rgba(255,255,255,0.85);z-index:200;display:none;align-items:center;justify-content:center;flex-direction:column;gap:12px}
+.sending.show{display:flex}
+.spinner{width:32px;height:32px;border:3px solid #e8edf5;border-top-color:#378ADD;border-radius:50%;animation:spin 0.8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.sending p{font-size:13px;color:#7a8aab}
+
+.toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:#1a2a4a;color:#fff;padding:10px 20px;border-radius:20px;font-size:13px;z-index:300;opacity:0;transition:opacity 0.3s;pointer-events:none;white-space:nowrap}
+.toast.show{opacity:1}
+</style>
+</head>
+<body>
+
+<!-- Name setup screen -->
+<div id="name-screen" style="display:none;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px">
+  <div style="width:100%;max-width:360px">
+    <div style="text-align:center;margin-bottom:32px">
+      <div style="font-size:40px;margin-bottom:12px">📝</div>
+      <h2 style="font-size:20px;font-weight:700;color:#185FA5">日記ライティングログ</h2>
+      <p style="font-size:13px;color:#7a8aab;margin-top:8px">まずあなたのお名前を入力してください</p>
+    </div>
+    <input class="name-input" type="text" id="name-input" placeholder="例：山田太郎" maxlength="20">
+    <button class="name-submit" onclick="setName()">はじめる →</button>
+  </div>
+</div>
+
+<!-- Main app -->
+<div id="main-app" style="display:none">
+  <div class="app">
+    <div class="header">
+      <div class="header-top">
+        <div>
+          <h1>日記ライティングログ</h1>
+          <p>目標：5/24　スコア目標：160点</p>
+        </div>
+        <div class="name-chip" id="name-chip" onclick="changeName()" style="cursor:pointer"></div>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" id="prog-bar" style="width:0%"></div></div>
+    </div>
+
+    <div class="stats">
+      <div class="stat"><div class="stat-num" id="s-done">0</div><div class="stat-label">提出日数</div></div>
+      <div class="stat"><div class="stat-num" id="s-streak">0</div><div class="stat-label">連続日数</div></div>
+      <div class="stat"><div class="stat-num" id="s-ideas">0</div><div class="stat-label">平均アイデア</div></div>
+    </div>
+
+    <div class="tabs">
+      <div class="tab active" id="tab-log" onclick="switchTab('log')">📋 ログ</div>
+      <div class="tab" id="tab-correction" onclick="switchTab('correction')">✏️ 添削</div>
+    </div>
+
+    <div class="content" id="content-log">
+      <div class="section-title">記録</div>
+      <div id="entries-list"></div>
+      <button class="add-btn" onclick="openAddModal()">＋ 今日の記録を追加</button>
+    </div>
+
+    <div class="content" id="content-correction" style="display:none">
+      <div class="section-title">添削ログ</div>
+      <div id="correction-list"></div>
+      <button class="add-btn" onclick="openCorrModal()">＋ 添削を追加</button>
+    </div>
+  </div>
+</div>
+
+<!-- Log Modal -->
+<div class="overlay" id="log-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">今日の記録</span>
+      <button class="close-btn" onclick="closeModals()">×</button>
+    </div>
+    <div class="field-label">日付</div>
+    <input type="date" id="m-date">
+    <div class="field-label">チェック項目</div>
+    <div class="check-tags">
+      <div class="check-tag" id="t-ideas" onclick="toggleTag('ideas')">💡 アイデア</div>
+      <div class="check-tag" id="t-audio" onclick="toggleTag('audio')">🎙 音声</div>
+      <div class="check-tag" id="t-diary" onclick="toggleTag('diary')">📝 日記</div>
+    </div>
+    <div class="field-label">アイデア数</div>
+    <input type="number" id="m-ideas" placeholder="例：12" min="0" max="50">
+    <div class="field-label">振り返り</div>
+    <textarea id="m-reflection" rows="3" placeholder="今日の振り返り..."></textarea>
+    <div class="field-label">明日やること</div>
+    <textarea id="m-tomorrow" rows="2" placeholder="明日の目標..."></textarea>
+    <button class="save-btn" id="log-save-btn" onclick="saveLog()">保存する</button>
+  </div>
+</div>
+
+<!-- Correction Modal -->
+<div class="overlay" id="corr-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">添削を追加</span>
+      <button class="close-btn" onclick="closeModals()">×</button>
+    </div>
+    <div class="field-label">日付</div>
+    <input type="date" id="c-date">
+    <div class="field-label">日記本文（原文）</div>
+    <textarea id="c-original" rows="3" placeholder="書いた英文を入力..."></textarea>
+    <div class="field-label">AI添削テキスト</div>
+    <textarea id="c-corrected" rows="3" placeholder="添削後の文を入力..."></textarea>
+    <div class="field-label">今回の課題</div>
+    <input type="text" id="c-challenge" placeholder="例：関係代名詞を使って文をつなぐ">
+    <button class="save-btn" id="corr-save-btn" onclick="saveCorrection()">保存する</button>
+  </div>
+</div>
+
+<!-- Sending overlay -->
+<div class="sending" id="sending">
+  <div class="spinner"></div>
+  <p>保存中...</p>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+const GAS_URL = 'https://script.google.com/macros/s/AKfycbzqqJ2wU8yg6cPkVEueHPaMpSBhpSdCG9tFHxISVWpXwJkNmND1qFBI3z6munnXoQ64/exec';
+const GOAL_DATE = '2025-05-24';
+const START_DATE = '2025-04-09';
+
+let studentName = '';
+let entries = [];
+let corrections = [];
+let tags = {ideas:false, audio:false, diary:false};
+let editingDate = null;
+
+// ── Init ──────────────────────────────────────────
+function init() {
+  studentName = localStorage.getItem('studentName') || '';
+  entries = JSON.parse(localStorage.getItem('entries') || '[]');
+  corrections = JSON.parse(localStorage.getItem('corrections') || '[]');
+
+  if (!studentName) {
+    document.getElementById('name-screen').style.display = 'flex';
+    document.getElementById('main-app').style.display = 'none';
+  } else {
+    showMain();
+  }
+}
+
+function setName() {
+  const v = document.getElementById('name-input').value.trim();
+  if (!v) return;
+  studentName = v;
+  localStorage.setItem('studentName', v);
+  showMain();
+}
+
+function changeName() {
+  const v = prompt('お名前を変更：', studentName);
+  if (v && v.trim()) {
+    studentName = v.trim();
+    localStorage.setItem('studentName', studentName);
+    document.getElementById('name-chip').textContent = studentName;
+  }
+}
+
+function showMain() {
+  document.getElementById('name-screen').style.display = 'none';
+  document.getElementById('main-app').style.display = 'block';
+  document.getElementById('name-chip').textContent = studentName;
+  updateStats();
+  renderEntries();
+  renderCorrections();
+}
+
+// ── Tabs ──────────────────────────────────────────
+function switchTab(t) {
+  document.getElementById('tab-log').className = 'tab' + (t==='log'?' active':'');
+  document.getElementById('tab-correction').className = 'tab' + (t==='correction'?' active':'');
+  document.getElementById('content-log').style.display = t==='log'?'block':'none';
+  document.getElementById('content-correction').style.display = t==='correction'?'block':'none';
+}
+
+// ── Stats ─────────────────────────────────────────
+function calcStreak() {
+  const sorted = [...entries].sort((a,b)=>b.date.localeCompare(a.date));
+  let streak=0, cur=new Date(todayStr());
+  for (const e of sorted) {
+    const d = new Date(e.date+'T00:00:00');
+    const diff = Math.round((cur-d)/86400000);
+    if (diff===0||diff===1) { streak++; cur=d; } else break;
+  }
+  return streak;
+}
+
+function updateStats() {
+  const done = entries.filter(e=>e.checks.diary||e.checks.audio).length;
+  const streak = calcStreak();
+  const ideaEntries = entries.filter(e=>e.ideasCount>0);
+  const avg = ideaEntries.length ? Math.round(ideaEntries.reduce((s,e)=>s+e.ideasCount,0)/ideaEntries.length) : 0;
+  document.getElementById('s-done').textContent = done;
+  document.getElementById('s-streak').textContent = streak;
+  document.getElementById('s-ideas').textContent = avg;
+  const total = Math.ceil((new Date(GOAL_DATE)-new Date(START_DATE))/86400000);
+  document.getElementById('prog-bar').style.width = Math.min(100,Math.round(done/total*100))+'%';
+}
+
+// ── Render entries ────────────────────────────────
+function todayStr() { return new Date().toISOString().split('T')[0]; }
+function fmtDate(d) {
+  const dt = new Date(d+'T00:00:00');
+  return `${dt.getMonth()+1}/${dt.getDate()}（${'日月火水木金土'[dt.getDay()]}）`;
+}
+
+function renderEntries() {
+  const list = document.getElementById('entries-list');
+  const t = todayStr();
+  const sorted = [...entries].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,20);
+  if (!sorted.length) {
+    list.innerHTML = '<p style="text-align:center;color:#aaa;font-size:13px;padding:24px 0">まだ記録がありません</p>';
+    return;
+  }
+  list.innerHTML = sorted.map(e => {
+    const isToday = e.date===t;
+    const pct = Math.min(100,Math.round((e.ideasCount||0)/20*100));
+    return `<div class="entry-card">
+      <div class="entry-header">
+        <span class="entry-date${isToday?' today':''}">${fmtDate(e.date)}${isToday?'<span class="today-badge">今日</span>':''}</span>
+        <button class="edit-btn" onclick="editEntry('${e.date}')">編集</button>
+      </div>
+      <div class="checks-row">
+        <div class="check-item"><div class="check-circle${e.checks.ideas?' checked':''}">✓</div><div class="check-name">アイデア</div></div>
+        <div class="check-item"><div class="check-circle${e.checks.audio?' checked':''}">✓</div><div class="check-name">音声</div></div>
+        <div class="check-item"><div class="check-circle${e.checks.diary?' checked':''}">✓</div><div class="check-name">日記</div></div>
+      </div>
+      ${e.ideasCount>0?`<div class="ideas-row"><span class="ideas-label">アイデア</span><span class="ideas-count">${e.ideasCount}個</span><div class="ideas-bar"><div class="ideas-fill${e.ideasCount>=10?' good':''}" style="width:${pct}%"></div></div></div>`:''}
+      ${e.tomorrow?`<div class="memo-text"><b>明日：</b>${e.tomorrow}</div>`:''}
+    </div>`;
+  }).join('');
+}
+
+function renderCorrections() {
+  const list = document.getElementById('correction-list');
+  if (!corrections.length) {
+    list.innerHTML = '<p style="text-align:center;color:#aaa;font-size:13px;padding:24px 0">まだ添削がありません</p>';
+    return;
+  }
+  list.innerHTML = [...corrections].reverse().map(c=>`
+    <div class="correction-card">
+      <div class="card-date">${c.date}</div>
+      ${c.original?`<div class="orig-text">${c.original}</div>`:''}
+      ${c.corrected?`<div class="corrected-text">${c.corrected}</div>`:''}
+      ${c.challenge?`<div class="challenge-tag">📌 ${c.challenge}</div>`:''}
+    </div>`).join('');
+}
+
+// ── Modal: Log ────────────────────────────────────
+function openAddModal(date=null) {
+  editingDate = date;
+  tags = {ideas:false,audio:false,diary:false};
+  document.getElementById('m-date').value = date || todayStr();
+  document.getElementById('m-ideas').value = '';
+  document.getElementById('m-reflection').value = '';
+  document.getElementById('m-tomorrow').value = '';
+  ['ideas','audio','diary'].forEach(k=>document.getElementById('t-'+k).className='check-tag');
+
+  if (date) {
+    const e = entries.find(x=>x.date===date);
+    if (e) {
+      tags = {...e.checks};
+      document.getElementById('m-ideas').value = e.ideasCount||'';
+      document.getElementById('m-reflection').value = e.reflection||'';
+      document.getElementById('m-tomorrow').value = e.tomorrow||'';
+      if(tags.ideas)document.getElementById('t-ideas').className='check-tag active';
+      if(tags.audio)document.getElementById('t-audio').className='check-tag active';
+      if(tags.diary)document.getElementById('t-diary').className='check-tag active';
+    }
+  }
+  document.getElementById('log-modal').className='overlay show';
+}
+function editEntry(date){openAddModal(date);}
+
+function toggleTag(k){
+  tags[k]=!tags[k];
+  document.getElementById('t-'+k).className='check-tag'+(tags[k]?' active':'');
+}
+
+async function saveLog() {
+  const date = document.getElementById('m-date').value;
+  if (!date) return;
+  const entry = {
+    date, checks:{...tags},
+    ideasCount: parseInt(document.getElementById('m-ideas').value)||0,
+    reflection: document.getElementById('m-reflection').value,
+    tomorrow: document.getElementById('m-tomorrow').value
+  };
+  const idx = entries.findIndex(x=>x.date===date);
+  if (idx>=0) entries[idx]=entry; else entries.push(entry);
+  localStorage.setItem('entries', JSON.stringify(entries));
+  closeModals();
+  updateStats();
+  renderEntries();
+  await postToGAS({type:'log', studentName, ...entry});
+}
+
+// ── Modal: Correction ─────────────────────────────
+function openCorrModal() {
+  document.getElementById('c-date').value = todayStr();
+  document.getElementById('c-original').value = '';
+  document.getElementById('c-corrected').value = '';
+  document.getElementById('c-challenge').value = '';
+  document.getElementById('corr-modal').className='overlay show';
+}
+
+async function saveCorrection() {
+  const date = document.getElementById('c-date').value;
+  if (!date) return;
+  const item = {
+    date,
+    original: document.getElementById('c-original').value,
+    corrected: document.getElementById('c-corrected').value,
+    challenge: document.getElementById('c-challenge').value
+  };
+  corrections.push(item);
+  localStorage.setItem('corrections', JSON.stringify(corrections));
+  closeModals();
+  renderCorrections();
+  await postToGAS({type:'correction', studentName, ...item});
+}
+
+function closeModals() {
+  document.getElementById('log-modal').className='overlay';
+  document.getElementById('corr-modal').className='overlay';
+}
+document.querySelectorAll('.overlay').forEach(el=>{
+  el.addEventListener('click',e=>{if(e.target===el)closeModals();});
+});
+
+// ── GAS POST ──────────────────────────────────────
+async function postToGAS(data) {
+  document.getElementById('sending').className='sending show';
+  try {
+    await fetch(GAS_URL, {
+      method:'POST',
+      mode:'no-cors',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify(data)
+    });
+    showToast('✓ 保存しました');
+  } catch(e) {
+    showToast('⚠ オフラインです。ローカルに保存済み');
+  } finally {
+    document.getElementById('sending').className='sending';
+  }
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show';
+  setTimeout(()=>t.className='toast', 2500);
+}
+
+init();
+</script>
+</body>
+</html>
